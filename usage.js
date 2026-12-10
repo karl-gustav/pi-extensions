@@ -138,13 +138,10 @@ export async function checkUsage(
 
 /** @param {import("@earendil-works/pi-coding-agent").ExtensionAPI} pi */
 export default function usageExtension(pi) {
-  let timer;
   let activeRequest;
   let lastStatus;
 
   function stop() {
-    clearInterval(timer);
-    timer = undefined;
     activeRequest?.abort();
     activeRequest = undefined;
   }
@@ -176,9 +173,10 @@ export default function usageExtension(pi) {
     lastStatus = undefined;
     if (ctx.mode !== "tui") return;
     ctx.ui.setStatus("usage", ctx.ui.theme.fg("accent", "codex checking usage…"));
-    timer = setInterval(() => refresh(ctx), 60_000);
-    timer.unref?.();
     return refresh(ctx);
+  });
+  pi.on("agent_settled", (_event, ctx) => {
+    if (ctx.mode === "tui") void refresh(ctx);
   });
   pi.on("session_shutdown", stop);
 }
